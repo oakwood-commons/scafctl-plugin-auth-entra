@@ -228,6 +228,22 @@ type ServerConfig struct {
 	// Delegated defines flow routing for delegated (user/machine) contexts.
 	// When nil, all delegated requests are denied.
 	Delegated *DelegatedConfig `json:"delegated,omitempty" yaml:"delegated,omitempty"`
+
+	// HTTPClient holds HTTP client overrides for server-mode token requests.
+	// When nil, the server-mode defaults are used.
+	HTTPClient *ServerHTTPClientConfig `json:"httpClient,omitempty" yaml:"httpClient,omitempty"`
+}
+
+// ServerHTTPClientConfig holds the HTTP client overrides supported in server
+// mode. Field names mirror httpc.AppConfig so this can be widened later
+// without breaking existing configuration.
+type ServerHTTPClientConfig struct {
+	// TrustProxyResolution lets a proxied request proceed when the target
+	// hostname cannot be resolved locally, deferring DNS resolution to the
+	// proxy. Useful in clusters where only the egress proxy can resolve
+	// external names. Such targets are not address-checked locally, so the
+	// proxy must enforce egress policy. Defaults to false (fail closed).
+	TrustProxyResolution bool `json:"trustProxyResolution,omitempty" yaml:"trustProxyResolution,omitempty"`
 }
 
 // CredentialConfig holds the credential references for server-mode authentication.

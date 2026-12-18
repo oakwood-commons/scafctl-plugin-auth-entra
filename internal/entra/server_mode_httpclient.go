@@ -43,7 +43,36 @@ func (c *serverModeHTTPClient) PostForm(ctx context.Context, endpoint string, da
 	return c.client.Do(req)
 }
 
-func newServerModeHTTPClient(logger logr.Logger) *serverModeHTTPClient {
+// serverModeIPPolicy returns the SSRF IP policy for the server-mode client.
+// Private IPs stay blocked for every locally resolved or dialed address; only
+// proxy DNS trust is configurable. When TrustProxyResolution is enabled, a
+// proxied target that does not resolve locally is not address-checked here,
+// so the proxy must enforce egress policy for it.
+func serverModeIPPolicy(cfg *ServerHTTPClientConfig) *httpc.IPPolicy {
+	return &httpc.IPPolicy{
+		TrustProxyResolution: cfg != nil && cfg.TrustProxyResolution,
+	}
+}
+
+// serverHTTPDeps overrides the resolver and proxy selection of the production
+// server-mode client. Tests use it to drive real requests through a
+// controlled resolver and proxy; production leaves it nil.
+type serverHTTPDeps struct {
+	resolver httpc.Resolver
+	proxy    func(*http.Request) (*url.URL, error)
+}
+
+func newServerModeHTTPClient(logger logr.Logger, cfg *ServerHTTPClientConfig, deps *serverHTTPDeps) *serverModeHTTPClient {
+	policy := serverModeIPPolicy(cfg)
+	proxy := http.ProxyFromEnvironment
+	if deps != nil {
+		if deps.resolver != nil {
+			policy.Resolver = deps.resolver
+		}
+		if deps.proxy != nil {
+			proxy = deps.proxy
+		}
+	}
 	return &serverModeHTTPClient{
 		client: httpc.NewClient(&httpc.ClientConfig{
 			Timeout:           serverHTTPTimeout,
@@ -53,8 +82,9 @@ func newServerModeHTTPClient(logger logr.Logger) *serverModeHTTPClient {
 			EnableCache:       false,
 			EnableCompression: false,
 			Logger:            logger,
+			IPPolicy:          policy,
 			Transport: &http.Transport{
-				Proxy: http.ProxyFromEnvironment,
+				Proxy: proxy,
 				DialContext: (&net.Dialer{
 					Timeout:   serverHTTPDialTimeout,
 					KeepAlive: serverHTTPKeepAlive,

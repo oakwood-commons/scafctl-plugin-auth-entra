@@ -1003,6 +1003,35 @@ func TestActivateServerMode(t *testing.T) {
 		assert.Equal(t, "from-settings-tid", sm.tenantID)
 	})
 
+	t.Run("ActivateServerMode accepts httpClient.trustProxyResolution", func(t *testing.T) {
+		t.Setenv("TEST_CS_HC", "secret-val")
+		p := &Plugin{config: DefaultConfig(), httpClient: NewMockHTTPClient()}
+		err := p.ActivateServerMode(context.Background(), []byte(`{
+			"clientId": "cid",
+			"tenantId": "tid",
+			"serverFlow": "client_credentials",
+			"credential": {"clientSecret": "env://TEST_CS_HC"},
+			"httpClient": {"trustProxyResolution": true}
+		}`))
+		require.NoError(t, err)
+		_, ok := p.mode.(*entraServerMode)
+		assert.True(t, ok, "expected entraServerMode")
+	})
+
+	t.Run("ActivateServerMode rejects unsupported httpClient fields", func(t *testing.T) {
+		t.Setenv("TEST_CS_HC2", "secret-val")
+		p := &Plugin{config: DefaultConfig(), httpClient: NewMockHTTPClient()}
+		err := p.ActivateServerMode(context.Background(), []byte(`{
+			"clientId": "cid",
+			"tenantId": "tid",
+			"serverFlow": "client_credentials",
+			"credential": {"clientSecret": "env://TEST_CS_HC2"},
+			"httpClient": {"timeout": "5s"}
+		}`))
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), `unknown field "timeout"`)
+	})
+
 	t.Run("ActivateServerMode invalid JSON", func(t *testing.T) {
 		p := &Plugin{config: DefaultConfig(), httpClient: NewMockHTTPClient()}
 		err := p.ActivateServerMode(context.Background(), []byte(`{invalid}`))

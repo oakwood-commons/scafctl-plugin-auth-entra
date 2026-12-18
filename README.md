@@ -87,6 +87,39 @@ built-in trusted list for `entra` is `login.microsoftonline.com` and
 `login.microsoftonline.microsoft.scloud`) to the corresponding sovereign
 Microsoft Graph endpoint (e.g. `https://graph.microsoft.us`).
 
+### Server Mode HTTP Client
+
+When scafctl runs as an API server, the plugin reads its settings from
+`apiServer.auth.handlers.entra`, not from `auth.entra` or the global
+`httpClient` block. Server-mode token requests use fixed defaults; the only
+supported override is `httpClient.trustProxyResolution`. Other `httpClient`
+keys are rejected at startup.
+
+~~~yaml
+apiServer:
+  auth:
+    handlers:
+      entra:
+        clientId: "<client-id>"
+        tenantId: "<tenant-id>"
+        serverFlow: workload_identity
+        credential:
+          wifToken: file:///var/run/secrets/azure/tokens/azure-identity-token
+        httpClient:
+          trustProxyResolution: true
+~~~
+
+Set `trustProxyResolution: true` only when requests go through an egress
+proxy (`HTTPS_PROXY`) that enforces its own egress policy, and local DNS
+cannot resolve external hosts (for example, cluster DNS fails with
+`cannot resolve host "login.microsoftonline.com"`). A proxied request whose
+target host returns "no such host" locally is then handed to the proxy, which
+resolves and connects to it without the plugin checking the resulting
+address. The proxy must block private, loopback, link-local, and cloud
+metadata addresses for those requests. Targets that do resolve locally are
+still checked and rejected if they map to a private or reserved range, and
+other DNS errors still fail. Default: `false`.
+
 ### Environment Variables
 
 | Variable | Description |

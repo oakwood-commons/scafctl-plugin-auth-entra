@@ -92,6 +92,10 @@ type ServerModeOptions struct {
 	CacheManager *manager.Manager[string, *sdkplugin.TokenResponse]
 	CacheConfig  *CacheConfig
 	Hooks        *manager.Hooks
+
+	// httpDeps overrides the resolver and proxy of the production client
+	// built when HTTPClient is nil.
+	httpDeps *serverHTTPDeps
 }
 
 // buildServerMode constructs a fully self-contained entraServerMode from the
@@ -113,7 +117,14 @@ func buildServerMode(ctx context.Context, sc *ServerConfig, opts *ServerModeOpti
 	if opts != nil && opts.HTTPClient != nil {
 		httpClient = opts.HTTPClient
 	} else {
-		httpClient = newServerModeHTTPClient(lgr)
+		if sc.HTTPClient != nil && sc.HTTPClient.TrustProxyResolution {
+			lgr.V(1).Info("server-mode http client: trustProxyResolution enabled, DNS for proxied requests deferred to proxy")
+		}
+		var deps *serverHTTPDeps
+		if opts != nil {
+			deps = opts.httpDeps
+		}
+		httpClient = newServerModeHTTPClient(lgr, sc.HTTPClient, deps)
 	}
 
 	// Resolve cache manager: injected > built from config > built from defaults

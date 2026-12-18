@@ -84,6 +84,7 @@ type Plugin struct {
 	cleanupTimeout    time.Duration
 	orphanGracePeriod time.Duration
 	nowFunc           func() time.Time
+	serverHTTPDeps    *serverHTTPDeps
 
 	clientCacheMu    sync.Mutex
 	clientCacheSize  int
@@ -1073,7 +1074,7 @@ func (p *Plugin) ActivateServerMode(ctx context.Context, settings json.RawMessag
 // activateServerMode builds and installs the server mode. Separated from
 // ActivateServerMode so tests can call it directly without validation.
 func (p *Plugin) activateServerMode(ctx context.Context, sc *ServerConfig) error {
-	sm, err := buildServerMode(ctx, sc, nil)
+	sm, err := buildServerMode(ctx, sc, &ServerModeOptions{httpDeps: p.serverHTTPDeps})
 	if err != nil {
 		return err
 	}

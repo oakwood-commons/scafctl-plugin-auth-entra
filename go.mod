@@ -10,7 +10,7 @@ require (
 	github.com/oakwood-commons/oauth-helpers v0.4.0
 	github.com/oakwood-commons/scafctl-plugin-sdk v0.20.0
 	github.com/stretchr/testify v1.12.1
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.86.0
 )
 
 require (

@@ -1,0 +1,37 @@
+# Example solution exercising the entra auth handler.
+#
+# Authenticate first, then run the solution:
+#   scafctl auth login entra --scope "https://graph.microsoft.com/.default"
+#   scafctl run solution -f ./examples/solution.yaml
+apiVersion: scafctl.io/v1
+kind: Solution
+metadata:
+  name: entra-example
+  version: 1.0.0
+  description: "Fetch signed-in Microsoft Graph profile data using the entra auth handler"
+
+bundle:
+  plugins:
+    - name: entra
+      kind: auth-handler
+      version: ">=0.1.0"
+
+spec:
+  resolvers:
+    profile:
+      description: "Call Microsoft Graph authenticated by the entra handler"
+      resolve:
+        with:
+          - provider: http
+            inputs:
+              url: https://graph.microsoft.com/v1.0/me
+              authProvider: entra
+              scope: https://graph.microsoft.com/.default
+  workflow:
+    actions:
+      show:
+        description: "Display the Microsoft Graph response"
+        provider: message
+        inputs:
+          data:
+            rslvr: profile

@@ -10,14 +10,17 @@
 # Coverage
 coverage.*
 *.coverprofile
+/cover/
+/coverage.out
 
 # Go workspace
 go.work
 go.work.sum
 
 # Build artifacts
-/dist
-/.task
+/dist/
+/temp/
+/.scafctl/
 
 # Editor/IDE
 .vscode/*
@@ -30,6 +33,5 @@ Thumbs.db
 
 # Environment
 .env
-
 
 /local/

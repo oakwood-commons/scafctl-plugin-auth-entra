@@ -15,15 +15,15 @@ A [scafctl](https://github.com/oakwood-commons/scafctl) auth handler plugin for
 ## Installation
 
 ~~~bash
-# Build and install into the local scafctl catalog
-task publish:local
+# Build the plugin binary using scafctl actions.yaml
+scafctl run action build
 
-# Or build a catalog artifact manually
+# Package and install into the local scafctl catalog
 scafctl build plugin --force \
   --name entra \
   --kind auth-handler \
   --version 0.1.0 \
-  --platform darwin/arm64=./dist/scafctl-plugin-auth-entra
+  --platform "$(go env GOOS)/$(go env GOARCH)=dist/scafctl-plugin-auth-entra"
 ~~~
 
 The catalog artifact name must be `entra` (not `auth-entra`): releases and
@@ -236,6 +236,23 @@ default, so Microsoft Entra always presents the **Pick an account** /
 **Use another account** chooser even when only one browser SSO session is
 active.
 
+### Use in a solution
+
+Reference the handler by name (`authProvider: entra`) with an explicit target
+scope on HTTP requests (see [examples/solution.yaml](examples/solution.yaml)):
+
+~~~yaml
+resolvers:
+  profile:
+    resolve:
+      with:
+        - provider: http
+          inputs:
+            url: https://graph.microsoft.com/v1.0/me
+            authProvider: entra
+            scope: https://graph.microsoft.com/.default
+~~~
+
 ### Remote workspaces (paste-back login)
 
 In OpenShift DevSpaces, GitHub Codespaces, and similar remote workspaces,
@@ -341,18 +358,36 @@ Consequences for `scafctl auth logout`:
 
 ## Development
 
+Tasks are defined in [actions.yaml](actions.yaml) and executed with `scafctl`:
+
 ~~~bash
-# Build
-task build
+# Build plugin binary
+scafctl run action build
 
-# Test
-task test
+# Run tests (with race detector)
+scafctl run action test
 
-# Lint
-task lint
+# Run tests with coverage
+scafctl run action test-cover
 
-# Install locally
-task publish:local
+# Check formatting (gofmt -s)
+scafctl run action format-check
+
+# Run linter
+scafctl run action lint
+
+# Run benchmarks
+scafctl run action bench
+
+# Full local CI pipeline (format-check, lint, test, build)
+scafctl run action ci
+~~~
+
+Validate solution definitions after editing `actions.yaml` or `examples/solution.yaml`:
+
+~~~bash
+scafctl validate -f actions.yaml
+scafctl validate -f examples/solution.yaml
 ~~~
 
 ## License
